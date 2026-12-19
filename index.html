@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>The Dumb Zone: Content-Farmville — Uncensored Web Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+      <div id="damage-flash"></div>
+      <div id="gummy-vignette"></div>
+
+      <!-- FEATURED PROMOTED APP-STORE SPLASH SCREEN -->
+      <div id="start-overlay" class="overlay">
+        <div class="appstore-card">
+          <div class="hero-wrap">
+            <canvas id="splash-art"></canvas>
+            <div class="hero-gloss-overlay"></div>
+            <div class="hero-top-badges">
+              <span class="featured-pill">★ GAME OF THE DAY</span>
+              <span class="explicit-pill">18+ UNCENSORED • 🌿 THC</span>
+            </div>
+            <div class="hero-title-lockup">
+              <div class="hero-kicker">THE DUMB ZONE PRESENTS</div>
+              <h1 class="hero-logo">CONTENT-FARMVILLE</h1>
+            </div>
+          </div>
+
+          <div class="appstore-header">
+            <div class="app-icon">
+              <div class="app-icon-shine"></div>
+              <div class="app-icon-inner">🎙️</div>
+              <span class="app-icon-tag">DZ</span>
+            </div>
+            <div class="app-title-col">
+              <div class="app-name">Content-Farmville</div>
+              <div class="app-tagline">Answer emails for Subs. Pitch sponsors for Cash. Dodge Holly’s John Deere.</div>
+            </div>
+            <div class="splash-cta-col">
+              <button id="play-btn" class="appstore-get-btn">
+                <span class="btn-sheen"></span>
+                ▶ PLAY
+              </button>
+              <button id="demo-btn" class="appstore-demo-btn" type="button">
+                AUTO DEMO
+              </button>
+            </div>
+          </div>
+
+          <div class="appstore-metrics">
+            <div class="metric-cell">
+              <div class="metric-val gold">★ 4.9</div>
+              <div class="metric-lbl">968 RATINGS</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-val green">18+</div>
+              <div class="metric-lbl">CURSES &amp; THC</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-val yellow">🚜</div>
+              <div class="metric-lbl">HOLLY’S DEERE</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-val blue">⚡ LV.5</div>
+              <div class="metric-lbl">PODCAST GOD</div>
+            </div>
+          </div>
+
+          <div class="splash-footer">
+            <div class="controls-strip">
+              <span><kbd>WASD</kbd> Move</span>
+              <span><kbd>Space</kbd> Jump</span>
+              <span><kbd>E</kbd> Interact</span>
+              <button id="splash-help-btn" class="splash-rules-btn" type="button">❓ Rules</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ULTRA-CLEAN MINIMAL TOP STAT BAR (WIDE-OPEN 3D YARD!) -->
+      <div id="hud-top-stack" class="hidden">
+        <div id="simple-hud">
+          <span id="hud-hearts" class="sh-item hearts" title="Morale Hearts">❤️❤️❤️</span>
+          <span class="sh-sep"></span>
+          <span class="sh-item cash">💵 <strong id="hud-cash">$69</strong></span>
+          <span class="sh-sep"></span>
+          <span class="sh-item subs">🎙️ <strong id="hud-subs">100</strong> <small>Subs</small></span>
+          <span id="hud-passive-wrap" class="sh-item passive hidden">• <strong id="hud-passive">$0/s</strong></span>
+          <span id="hud-gummy-badge" class="sh-pill gummy hidden">🌿 THC</span>
+          <span id="hud-earring-badge" class="sh-pill earring hidden">💍 EARRING</span>
+        </div>
+
+        <!-- URGENT EVENT ALERT BANNER (HIDDEN UNLESS UNDER ATTACK!) -->
+        <div id="event-banner" class="hidden">
+          <span id="event-icon">⚡</span>
+          <span id="event-text">CUMULUS IS RAIDING THE GARAGE!</span>
+        </div>
+
+        <!-- AUTO-PLAY DEMO BANNER (ONE CLICK OR WASD TO TAKE CONTROL!) -->
+        <div id="auto-banner" class="hidden">
+          <span id="auto-status">AUTO DEMO — Watching the show run itself...</span>
+          <button id="btn-take-control" class="take-control-btn" type="button">🎮 Take Control</button>
+        </div>
+      </div>
+
+      <!-- CLEAN COLLAPSIBLE LEFT SIDE MENU (EVERYTHING SIMPLE IN ONE SPOT!) -->
+      <button id="btn-menu-toggle" class="hidden" title="Toggle Menu">☰</button>
+      <aside id="side-menu" class="hidden">
+        <div class="sm-rank">
+          <div class="sm-rank-row">
+            <span id="lvl-badge">🎙️ LV.1</span>
+            <span id="lvl-title">Garage Rookie</span>
+          </div>
+          <div id="lvl-goal-text" class="sm-goal">100/200 Subs • 0/3 Crops</div>
+          <div class="lvl-track"><div id="lvl-fill"></div></div>
+        </div>
+
+        <!-- 1-Line Next-Step Guide Synced to 3D Golden Arrow -->
+        <button id="guide-pill" class="sm-guide" type="button">
+          <span id="guide-text">👉 Harvest the glowing plot!</span>
+        </button>
+
+        <!-- 4 Simple Core Actions -->
+        <div class="sm-actions">
+          <button id="btn-mail" class="sm-btn blue" type="button">
+            <span class="sm-btn-main">📬 Answer Emails</span>
+            <span class="sm-btn-sub">+Subs</span>
+            <span id="mail-badge" class="pill-badge">1</span>
+          </button>
+
+          <button id="btn-sponsors" class="sm-btn green" type="button">
+            <span class="sm-btn-main">💼 Pitch Sponsors</span>
+            <span class="sm-btn-sub">+Cash</span>
+            <span id="sponsor-badge" class="pill-badge green">!</span>
+          </button>
+
+          <button id="btn-upgrades" class="sm-btn gold" type="button">
+            <span class="sm-btn-main">🛒 Upgrades</span>
+            <span class="sm-btn-sub">Crew &amp; Farm</span>
+            <span id="upgrade-badge" class="pill-badge green hidden">1</span>
+          </button>
+
+          <button id="btn-picks" class="sm-btn purple" type="button">
+            <span class="sm-btn-main">🎲 Deez Picks</span>
+            <span class="sm-btn-sub">3× Gamble</span>
+          </button>
+
+          <button id="btn-autoplay" class="sm-btn auto" type="button">
+            <span id="auto-btn-main" class="sm-btn-main">AUTO DEMO: OFF</span>
+            <span class="sm-btn-sub">Plays automatically</span>
+          </button>
+        </div>
+
+        <!-- Compact Utility Footer -->
+        <div class="sm-footer">
+          <button id="btn-rewind" class="sm-icon" title="15s Rewind (R)">⏪</button>
+          <button id="btn-mute" class="sm-icon" title="Toggle Sound">🔊</button>
+          <button id="btn-touch-toggle" class="sm-icon" title="Toggle Touch Stick">📱</button>
+          <button id="btn-codex" class="sm-icon" title="Lore Bible">📖</button>
+          <button id="btn-help" class="sm-icon" title="How to Play">❓</button>
+        </div>
+      </aside>
+
+      <!-- ROBLOX PROXIMITY PROMPT -->
+      <div id="proximity-prompt" class="hidden">
+        <div class="pp-key">E</div>
+        <div class="pp-info">
+          <div id="pp-action" class="pp-action">Plant Viewer Mail</div>
+          <div id="pp-sub" class="pp-sub">Cost: $10 • Harvest: $28</div>
+        </div>
+      </div>
+
+      <!-- MOBILE VIRTUAL CONTROLS -->
+      <div id="mobile-controls" class="hidden">
+        <div id="joystick-zone">
+          <div id="joystick-base">
+            <div id="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="mobile-actions">
+          <button id="mobile-act-btn" class="mobile-circle-btn act-btn">
+            <span class="m-icon">✋</span>
+            <span id="mobile-act-label" class="m-lbl">ACT</span>
+          </button>
+          <button id="mobile-jump-btn" class="mobile-circle-btn jump-btn">
+            <span class="m-icon">⬆️</span>
+            <span class="m-lbl">JUMP</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COMPACT SEED HOTBAR (BOTTOM CENTER ONLY) -->
+      <div id="hotbar" class="hidden"></div>
+
+      <!-- FLOATING TOAST NOTIFICATIONS -->
+      <div id="toast-container"></div>
+
+      <!-- CANCELED / DEATH RESPAWN MODAL -->
+      <div id="death-modal" class="modal hidden">
+        <div class="modal-card death-card">
+          <div class="death-badge">☠️ SHOW MORALE HIT 0 HEARTS</div>
+          <h2>OOF!! SENT BACK TO TERRESTRIAL RADIO!</h2>
+          <p id="death-reason" class="modal-desc">
+            You got clipped by Holly McDowell on her John Deere riding lawn mower!
+          </p>
+          <div id="death-bill" class="death-bill">Legal &amp; Mower Repair Bill: -$0</div>
+          <p class="modal-desc" style="font-size:15px;">
+            Your plots, subs, and upgrades are safe! Jump over Holly’s John Deere (Space), grab Sarah Hepola’s Milk Truck, pop Earlybird THC, or pet Kip to heal ❤️.
+          </p>
+          <button id="respawn-btn" class="roblox-play-btn">🎙️ RESPAWN LIVE TO TAPE (❤️❤️❤️)</button>
+        </div>
+      </div>
+
+      <!-- PODCAST GOD VICTORY MODAL -->
+      <div id="god-modal" class="modal hidden">
+        <div class="modal-card god-card">
+          <div class="god-badge">⚡ LEVEL 5 ACHIEVED ⚡</div>
+          <h2>👑 YOU ARE A PODCAST GOD!!</h2>
+          <p class="modal-desc">
+            From high atop Dan's garage to <strong>2,500+ Subs</strong> and
+            <strong>The Dragon Den Gameday TRT Studio</strong> — Cumulus couldn't stop you, and neither could Holly’s John Deere!
+          </p>
+          <ul class="help-list" style="margin-bottom:18px;">
+            <li>👑 <strong>Golden Crown &amp; Halo</strong> equipped on your avatar!</li>
+            <li>💰 <strong>3× Harvest Multiplier</strong> unlocked forever!</li>
+            <li>🚜 <strong>John Deere Proof:</strong> Holly can no longer run your dumb ass over!</li>
+          </ul>
+          <button id="god-continue-btn" class="roblox-play-btn">🔥 KEEP FARMING IN GOD MODE</button>
+        </div>
+      </div>
+
+      <!-- 🛒 UPGRADES & CREW SHOP MODAL -->
+      <div id="upgrade-modal" class="modal hidden">
+        <div class="modal-card codex-card">
+          <div class="modal-header">
+            <h2>🛒 UPGRADES, CREW &amp; BUILDINGS</h2>
+            <button class="modal-close" data-close="upgrade-modal">✕</button>
+          </div>
+          <p class="modal-desc">
+            Buy upgrades right here — they instantly build in your 3D yard! Unlock <strong>The Dragon Den</strong> to ascend to Podcast God.
+          </p>
+          <div id="upgrade-list" class="sponsor-grid"></div>
+        </div>
+      </div>
+
+      <!-- 📬 VIEWER MAIL INBOX MODAL -->
+      <div id="mail-modal" class="modal hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>📬 VIEWER MAIL INBOX (+SUBS!)</h2>
+            <button class="modal-close" data-close="mail-modal">✕</button>
+          </div>
+          <p class="modal-desc">
+            Answer Dumb Fuck emails on air to grow your <strong>Subscribers</strong> and unlock bigger Sponsors!
+          </p>
+          <div id="mail-body-wrap"></div>
+          <div id="mail-result" class="picks-result hidden"></div>
+        </div>
+      </div>
+
+      <!-- 💼 SPONSOR PITCH DESK MODAL -->
+      <div id="sponsor-modal" class="modal hidden">
+        <div class="modal-card codex-card">
+          <div class="modal-header">
+            <h2>💼 PITCH ADVERTISERS (+CASH!)</h2>
+            <button class="modal-close" data-close="sponsor-modal">✕</button>
+          </div>
+          <p class="modal-desc">
+            Reach out to real Dumb Zone sponsors and nail their live ad read for instant <strong>Cash</strong>! Grow your <strong>Subs</strong> to unlock bigger deals.
+          </p>
+          <div id="sponsor-list" class="sponsor-grid"></div>
+          <div id="sponsor-result" class="picks-result hidden"></div>
+        </div>
+      </div>
+
+      <!-- 🎲 DEEZ PICKS MODAL -->
+      <div id="picks-modal" class="modal hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>🎲 DEEZ PICKS — TRIPLE PLAY</h2>
+            <button class="modal-close" data-close="picks-modal">✕</button>
+          </div>
+          <p class="modal-desc">
+            Pick a duo for this week's NFL Triple Play! Win <strong>3× your wager</strong> (and clear the Earring Curse). Lose and wear the <strong>Giant Gold Punishment Earring</strong>!
+          </p>
+          <div class="wager-row">
+            <span>Wager:</span>
+            <button class="wager-btn active" data-wager="50">$50</button>
+            <button class="wager-btn" data-wager="150">$150</button>
+            <button class="wager-btn" data-wager="400">$400</button>
+          </div>
+          <div class="picks-teams">
+            <button class="team-card" data-team="dan-sirois">
+              <div class="team-title">Dan &amp; Mike Sirois</div>
+              <div class="team-sub">"Stars &amp; Scrubs" • High atop the standings</div>
+            </button>
+            <button class="team-card" data-team="jake-tc">
+              <div class="team-title">Jake &amp; TC Fleming</div>
+              <div class="team-sub">"They Love Each Other" • ACL Rally Energy</div>
+            </button>
+            <button class="team-card" data-team="blake-kt">
+              <div class="team-title">Blake &amp; Kevin "KT" Turner</div>
+              <div class="team-sub">"The Opposite" • 3-Strike Kicker League</div>
+            </button>
+          </div>
+          <div id="picks-result" class="picks-result hidden"></div>
+        </div>
+      </div>
+
+      <!-- 📖 LORE BIBLE MODAL -->
+      <div id="codex-modal" class="modal hidden">
+        <div class="modal-card codex-card">
+          <div class="modal-header">
+            <h2>📖 DUMB ZONE LORE BIBLE (UNCENSORED)</h2>
+            <button class="modal-close" data-close="codex-modal">✕</button>
+          </div>
+          <p class="modal-desc">
+            Mined from <strong>20 YouTube transcripts</strong> (<strong>433,026 words / 37.7 hrs</strong>) of <code>@thedumbzone</code>.
+          </p>
+          <div id="codex-content" class="codex-grid"></div>
+        </div>
+      </div>
+
+      <!-- ❓ HELP MODAL -->
+      <div id="help-modal" class="modal hidden">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2>❓ SIMPLE HOW-TO-PLAY</h2>
+            <button class="modal-close" data-close="help-modal">✕</button>
+          </div>
+          <ul class="help-list">
+            <li><strong>1. Farm Show Bits:</strong> Click or press <strong>E</strong> on dirt plots to Harvest &amp; Plant bits (keys <strong>1–7</strong>).</li>
+            <li><strong>2. Answer Emails (📬):</strong> Use the left menu to reply to Dumb Fucks and build <strong>Subs</strong>.</li>
+            <li><strong>3. Pitch Sponsors (💼):</strong> More Subs unlock bigger Dumb Zone advertisers for huge <strong>Cash</strong>!</li>
+            <li><strong>4. Buy Upgrades (🛒):</strong> Hire Blake &amp; Intern Henry, launch Qualis Drone, open Earlybird THC &amp; build <strong>The Dragon Den</strong> to hit <strong>Lv.5 Podcast God</strong>!</li>
+            <li><strong>Watch the Yard:</strong> Jump over <strong>Holly’s John Deere</strong> (Space), boot <strong>Evil Cat</strong> (Bodhi hates him!), smash <strong>Cumulus</strong> C&amp;Ds, and grab free milk from <strong>Sarah Hepola’s Milk Truck</strong> (+$60 &amp; Full ❤️)!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
