@@ -9,7 +9,6 @@ import {
   MOWER_QUOTES,
   NPC_BANTER,
   SIROIS_LATE_QUOTES,
-  SOUNDBOARD_DROPS,
   SPONSOR_DEALS,
   VIEWER_MAIL_EMAILS
 } from './lore.js';
@@ -24,6 +23,8 @@ import {
 import { buildWorld } from './world.js';
 import { sfx } from './audio.js';
 import { createSplashHeroScene } from './splashArt.js';
+
+const SAVE_KEY = 'dumbzone_farmville_save_v1';
 
 export class ContentFarmvilleGame {
   constructor() {
@@ -161,12 +162,15 @@ export class ContentFarmvilleGame {
     };
     this.guideClickAction = null;
 
-    // --- 🤖 AUTONOMOUS DEMO / AUTO-PLAY BOT ---
+    // --- AUTONOMOUS DEMO / AUTO-PLAY BOT ---
     this.autoPlay = false;
     this.autoActionCooldown = 0;
     this.autoBizCooldown = 3.2;
     this.autoPatrolIdx = 0;
     this.autoStatus = 'Running the Content Farm...';
+    this.autoSaveTimer = 4.0;
+    this.disablePersistence = false;
+    this.restoredSave = false;
 
     // Cache DOM refs
     this.ui = {
@@ -286,7 +290,12 @@ export class ContentFarmvilleGame {
         this.ui.mobileControls.classList.remove('hidden');
       }
 
-      this.world.npcs.dan.avatar.say('Welcome, Dumb Fucks! Follow the gold arrow!', 4.5);
+      if (this.restoredSave) {
+        this.toast(`💾 Welcome back! Lv.${this.currentLevel} progress restored.`, 'gold');
+        this.world.npcs.dan.avatar.say('Welcome back live-to-tape! Ready to roll!', 4.5);
+      } else {
+        this.world.npcs.dan.avatar.say('Welcome, Dumb Fucks! Follow the gold arrow!', 4.5);
+      }
     };
     document.getElementById('play-btn').addEventListener('click', startGame);
     const demoBtn = document.getElementById('demo-btn');
@@ -314,9 +323,26 @@ export class ContentFarmvilleGame {
     // Tappable proximity prompt!
     this.ui.prompt.addEventListener('click', () => this.triggerProximityAction());
 
-    // Pre-plant center starter plots right in front of spawn so Step 1 arrow is dead center!
-    this.seedStarterPlot(1, 0, true);
-    this.seedStarterPlot(2, 1, false);
+    // Optional URL preview flags for testing
+    const params = new URLSearchParams(window.location.search);
+    this.disablePersistence =
+      params.get('demo') === '1' ||
+      params.get('showcase') === '1' ||
+      params.get('cast') === '1' ||
+      params.get('milk') === '1';
+
+    // Restore saved farm or pre-plant center starter plots right in front of spawn!
+    if (!this.disablePersistence && this.loadGame()) {
+      this.restoredSave = true;
+    } else {
+      this.seedStarterPlot(1, 0, true);
+      this.seedStarterPlot(2, 1, false);
+    }
+
+    window.addEventListener('beforeunload', () => this.saveGame());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.saveGame();
+    });
 
     // Simple Side Menu buttons
     this.ui.menuToggle.addEventListener('click', () => {
@@ -332,6 +358,10 @@ export class ContentFarmvilleGame {
     document.getElementById('btn-help').addEventListener('click', () => {
       this.ui.helpModal.classList.remove('hidden');
     });
+    const resetBtn = document.getElementById('btn-reset-save');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => this.resetSave());
+    }
     document.getElementById('btn-mail').addEventListener('click', () => {
       this.openMailModal();
     });
@@ -380,8 +410,6 @@ export class ContentFarmvilleGame {
       btn.addEventListener('click', () => this.resolveDeezPicks(btn.dataset.team));
     });
 
-    // Optional URL preview flags for testing
-    const params = new URLSearchParams(window.location.search);
     if (params.get('demo') === '1') {
       startGame();
       this.setAutoPlay(true);
@@ -874,6 +902,197 @@ export class ContentFarmvilleGame {
     sfx.heal();
     this.player.say('Back live-to-tape! No puppet!', 3.2);
     this.updateHUD();
+    this.saveGame();
+  }
+
+  // --- LOCALSTORAGE SAVE / RESTORE ---
+  applyUpgradeVisuals(up) {
+    up.bought = true;
+    up.group.visible = false;
+    if (up.id === 'plots_row2') {
+      this.world.plots
+        .filter((p) => p.row === 1)
+        .forEach((p) => {
+          p.unlocked = true;
+          if (!p.crop) p.soil.material = p.dryDirt;
+        });
+    } else if (up.id === 'plots_row3') {
+      this.world.plots
+        .filter((p) => p.row === 2)
+        .forEach((p) => {
+          p.unlocked = true;
+          if (!p.crop) p.soil.material = p.dryDirt;
+        });
+    } else if (up.id === 'hire_blake') {
+      this.world.npcs.blake.hired = true;
+    } else if (up.id === 'hire_henry') {
+      this.world.npcs.henry.hired = true;
+    } else if (up.id === 'qualis_drone') {
+      this.world.buildings.qualis_drone.visible = true;
+      this.world.drone.visible = true;
+    } else if (up.id === 'earlybird_dispensary') {
+      this.world.buildings.earlybird_dispensary.visible = true;
+    } else if (up.id === 'zolis_stand') {
+      this.world.buildings.zolis_stand.visible = true;
+    } else if (up.id === 'sitin_chair') {
+      this.world.buildings.sitin_chair.visible = true;
+    } else if (up.id === 'dragon_den') {
+      const g = this.world.buildings.garage;
+      g.dragonExtras.visible = true;
+      g.backWall.material = makeStudMaterial(0x1e293b, 6, 3);
+      g.sideL.material = makeStudMaterial(0x1e293b, 3, 3);
+      g.sideR.material = makeStudMaterial(0x1e293b, 3, 3);
+      g.roof.material = makeStudMaterial(0x0f172a, 6, 4);
+      g.studioSignMat.map = makeSignTexture(
+        '🐉 THE DRAGON DEN STUDIO',
+        'GAMEDAY TRT & PEPTIDES • 2× HARVESTS!',
+        '#0f172a',
+        '#fde047',
+        '#f59e0b'
+      );
+      g.studioSignMat.needsUpdate = true;
+    } else if (up.id === 'fairlease_bow') {
+      this.world.buildings.fairlease_bow.visible = true;
+    }
+  }
+
+  saveGame() {
+    if (this.disablePersistence || !this.started) return;
+    try {
+      const boughtUpgradeIds = [];
+      for (const up of this.world.pads.values()) {
+        if (up.bought) boughtUpgradeIds.push(up.id);
+      }
+      const plots = this.world.plots.map((p) => ({
+        unlocked: p.unlocked,
+        cropId: p.crop ? p.crop.id : null,
+        progress: p.progress,
+        ready: p.ready,
+        watered: p.watered
+      }));
+      const payload = {
+        v: 1,
+        cash: Math.max(0, Number(this.cash) || 0),
+        subs: Math.max(0, Number(this.subs) || 0),
+        hearts: Math.max(1, Math.min(this.maxHearts, this.hearts || this.maxHearts)),
+        subPrice: this.subPrice,
+        harvestMult: this.harvestMult,
+        growSpeedMult: this.growSpeedMult,
+        walkBonusMult: this.walkBonusMult,
+        passivePerSec: this.passivePerSec,
+        selectedCropIdx: this.selectedCropIdx,
+        hasEarring: this.hasEarring,
+        isPodcastGod: this.isPodcastGod,
+        currentLevel: this.currentLevel,
+        totalHarvests: this.totalHarvests,
+        upgradesBought: this.upgradesBought,
+        dragonDenBuilt: this.dragonDenBuilt,
+        mailIdx: this.mailIdx,
+        unreadMail: this.unreadMail,
+        tutorial: this.tutorial,
+        boughtUpgradeIds,
+        plots
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota / private-mode errors
+    }
+  }
+
+  loadGame() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const data = JSON.parse(raw);
+      if (!data || data.v !== 1 || typeof data.cash !== 'number') return false;
+
+      this.cash = Math.max(0, data.cash);
+      this.subs = Math.max(0, Number(data.subs) || 100);
+      this.hearts = Math.max(1, Math.min(this.maxHearts, Number(data.hearts) || this.maxHearts));
+      this.subPrice = Number(data.subPrice) || 6.9;
+      this.harvestMult = Number(data.harvestMult) || 1.0;
+      this.growSpeedMult = Number(data.growSpeedMult) || 1.0;
+      this.walkBonusMult = Number(data.walkBonusMult) || 1.0;
+      this.passivePerSec = Number(data.passivePerSec) || 0;
+      this.selectedCropIdx = Math.max(0, Math.min(CROPS.length - 1, Number(data.selectedCropIdx) || 0));
+      this.hasEarring = Boolean(data.hasEarring);
+      this.isPodcastGod = Boolean(data.isPodcastGod);
+      this.currentLevel = Math.max(1, Math.min(LEVELS.length, Number(data.currentLevel) || 1));
+      this.totalHarvests = Math.max(0, Number(data.totalHarvests) || 0);
+      this.upgradesBought = Math.max(0, Number(data.upgradesBought) || 0);
+      this.dragonDenBuilt = Boolean(data.dragonDenBuilt);
+      this.mailIdx = Math.max(0, Number(data.mailIdx) || 0);
+      this.unreadMail = Math.max(0, Math.min(5, Number(data.unreadMail) || 0));
+      if (data.tutorial && typeof data.tutorial === 'object') {
+        this.tutorial = {
+          harvested: Boolean(data.tutorial.harvested),
+          planted: Boolean(data.tutorial.planted),
+          mailed: Boolean(data.tutorial.mailed),
+          pitched: Boolean(data.tutorial.pitched)
+        };
+      }
+
+      if (Array.isArray(data.boughtUpgradeIds)) {
+        for (const id of data.boughtUpgradeIds) {
+          const up = this.world.pads.get(id);
+          if (up) this.applyUpgradeVisuals(up);
+        }
+      }
+
+      if (Array.isArray(data.plots)) {
+        data.plots.forEach((sp, idx) => {
+          const plot = this.world.plots[idx];
+          if (!plot || !sp) return;
+          if (sp.unlocked) {
+            plot.unlocked = true;
+            plot.soil.material = sp.watered ? plot.wetDirt : plot.dryDirt;
+          }
+          if (sp.cropId) {
+            const crop = CROPS.find((c) => c.id === sp.cropId);
+            if (crop) {
+              plot.crop = crop;
+              plot.progress = Math.max(0, Math.min(crop.growTime, Number(sp.progress) || 0));
+              plot.ready = Boolean(sp.ready) || plot.progress >= crop.growTime;
+              plot.watered = Boolean(sp.watered);
+              plot.soil.material = plot.watered ? plot.wetDirt : plot.dryDirt;
+              const mesh = createCropMesh(crop.id);
+              const pct = Math.min(1, plot.progress / crop.growTime);
+              mesh.position.set(0, 0.35, 0);
+              mesh.scale.setScalar(plot.ready ? 1.05 : 0.24 + pct * 0.82);
+              plot.group.add(mesh);
+              plot.cropMesh = mesh;
+              if (plot.ready) {
+                plot.updateBar(`✨ ${crop.name} READY!`, 1, '#facc15');
+              }
+            }
+          }
+        });
+      }
+
+      this.selectCrop(this.selectedCropIdx);
+      if (this.hasEarring) this.player.setEarring(true);
+      if (this.isPodcastGod) {
+        this.player.setPodcastGod(true);
+        if (this.world.reunionBall) {
+          this.world.reunionBall.material.emissive.setHex(0xfde047);
+          this.world.reunionBall.material.emissiveIntensity = 1.4;
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  resetSave() {
+    if (!window.confirm('Reset your Dumb Zone farm back to Lv.1 Garage Rookie?')) return;
+    this.disablePersistence = true;
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {
+      // Ignore
+    }
+    window.location.reload();
   }
 
   healHeart(sourceMsg) {
@@ -1071,6 +1290,7 @@ export class ContentFarmvilleGame {
 
     this.checkLevelUp();
     this.updateLeaderboard();
+    this.saveGame();
   }
 
   setEarringCurse(on) {
@@ -1183,6 +1403,7 @@ export class ContentFarmvilleGame {
 
     this.checkLevelUp();
     this.updateLeaderboard();
+    this.saveGame();
   }
 
   // --- ⚡ CUMULUS LIGHTNING BOLT STRIKE ---
@@ -1675,7 +1896,7 @@ export class ContentFarmvilleGame {
     }
   }
 
-  // --- 🤖 AUTONOMOUS DEMO / AUTO-PLAY MODE ---
+  // --- AUTONOMOUS DEMO / AUTO-PLAY MODE ---
   setAutoPlay(on, byUserTakeover = false) {
     this.autoPlay = on;
     this.ui.autoBanner.classList.toggle('hidden', !on);
@@ -2182,6 +2403,14 @@ export class ContentFarmvilleGame {
     if (this.vaultCooldown > 0) this.vaultCooldown -= dt;
     if (this.zolisHealCooldown > 0) this.zolisHealCooldown -= dt;
 
+    if (this.started && !this.disablePersistence) {
+      this.autoSaveTimer -= dt;
+      if (this.autoSaveTimer <= 0) {
+        this.autoSaveTimer = 4.0;
+        this.saveGame();
+      }
+    }
+
     // Blink avatar slightly while invulnerable after taking a hit
     this.player.body.visible = this.invulnTimer <= 0 || Math.floor(this.elapsed * 16) % 2 === 0;
 
@@ -2321,7 +2550,9 @@ export class ContentFarmvilleGame {
           if (!this.world.plots.some((p) => p.blockedByCloud)) {
             this.cloudRaidActive = false;
             this.cloudRetreatTimer = 2.0;
-            if (!this.levelsAlert && !this.redditTroll) this.ui.eventBanner.classList.add('hidden');
+            if (!this.levelsAlert && !this.redditTroll && !this.evilCat) {
+              this.ui.eventBanner.classList.add('hidden');
+            }
           }
           this.hurtPlayer("The Cloud's Cease & Desist destroyed your crop!", 60);
         }
